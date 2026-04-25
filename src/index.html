@@ -1,0 +1,66 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>CCUBar</title>
+  <link rel="stylesheet" href="styles.css">
+</head>
+<body>
+
+  <!-- 헤더 -->
+  <header class="header">
+    <span class="header-title">CCUBar</span>
+    <div class="status-dot" id="status-dot"></div>
+  </header>
+
+  <!-- 카드: 5시간 세션 -->
+  <div class="cards" id="cards">
+    <div class="card">
+      <div class="card-top">
+        <span class="card-label">5시간 세션</span>
+        <span class="card-pct" id="pct-5h">—</span>
+      </div>
+      <div class="bar-track">
+        <div class="bar-fill" id="bar-5h"></div>
+      </div>
+      <div class="card-countdown" id="cd-5h">대기 중...</div>
+    </div>
+
+    <!-- 카드: 7일 주간 -->
+    <div class="card">
+      <div class="card-top">
+        <span class="card-label">7일 주간</span>
+        <span class="card-pct" id="pct-7d">—</span>
+      </div>
+      <div class="bar-track">
+        <div class="bar-fill" id="bar-7d"></div>
+      </div>
+      <div class="card-countdown" id="cd-7d"></div>
+    </div>
+
+    <!-- 카드: 7일 Sonnet -->
+    <div class="card">
+      <div class="card-top">
+        <span class="card-label">7일 Sonnet</span>
+        <span class="card-pct" id="pct-7ds">—</span>
+      </div>
+      <div class="bar-track">
+        <div class="bar-fill" id="bar-7ds"></div>
+      </div>
+      <div class="card-countdown" id="cd-7ds"></div>
+    </div>
+  </div>
+
+  <!-- 에러 배너 -->
+  <div class="error-banner" id="error-banner"></div>
+
+  <!-- 푸터 -->
+  <footer class="footer">
+    <button class="btn primary" id="btn-refresh">새로고침</button>
+    <button class="btn"         id="btn-quit">종료</button>
+  </footer>
+
+  <script src="app.js"></script>
+</body>
+</html>

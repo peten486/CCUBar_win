@@ -1,0 +1,72 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>CCUBar</title>
+  <style>
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body {
+      width: 280px;
+      font-family: -apple-system, "Segoe UI", system-ui, sans-serif;
+      font-size: 13px;
+      background: #1c1c1e;
+      color: #f2f2f7;
+      padding: 12px;
+    }
+    h1 { font-size: 15px; font-weight: 600; margin-bottom: 10px; }
+    .row { display: flex; align-items: center; justify-content: space-between; margin-bottom: 8px; }
+    .label { color: #8e8e93; font-size: 12px; }
+    .status {
+      display: inline-block;
+      padding: 2px 8px;
+      border-radius: 10px;
+      font-size: 11px;
+      font-weight: 500;
+    }
+    .status.ok      { background: #1c3a2a; color: #30d158; }
+    .status.waiting { background: #3a2d1c; color: #ff9f0a; }
+    .status.error   { background: #3a1c1c; color: #ff453a; }
+    .divider { border: none; border-top: 1px solid #2c2c2e; margin: 8px 0; }
+    .port-row { display: flex; align-items: center; gap: 6px; }
+    .port-row input {
+      width: 70px; padding: 3px 6px;
+      background: #2c2c2e; border: 1px solid #3a3a3c;
+      border-radius: 4px; color: #f2f2f7; font-size: 12px;
+    }
+    button {
+      padding: 4px 10px; border: none; border-radius: 6px;
+      background: #0a84ff; color: #fff; font-size: 12px;
+      cursor: pointer;
+    }
+    button:hover { background: #0070e0; }
+    .meta { font-size: 11px; color: #8e8e93; margin-top: 6px; }
+  </style>
+</head>
+<body>
+  <h1>CCUBar</h1>
+
+  <div class="row">
+    <span class="label">브리지 상태</span>
+    <span class="status waiting" id="status">확인 중...</span>
+  </div>
+  <div class="row">
+    <span class="label">마지막 키 (앞 16자)</span>
+    <span id="last-key" class="label">—</span>
+  </div>
+
+  <hr class="divider">
+
+  <div class="row port-row">
+    <span class="label">브리지 포트</span>
+    <input type="number" id="port" min="1024" max="65535" value="7823">
+    <button id="save-port">저장</button>
+  </div>
+
+  <button id="push-btn" style="width:100%; margin-top:8px;">지금 키 Push</button>
+
+  <div class="meta" id="meta"></div>
+
+  <script src="popup.js"></script>
+</body>
+</html>
