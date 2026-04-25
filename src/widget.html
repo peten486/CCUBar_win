@@ -1,0 +1,77 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8">
+<title>CCUBar</title>
+<link rel="stylesheet" href="widget.css">
+</head>
+<body>
+  <main class="card" id="card">
+    <header class="head">
+      <div class="title-block">
+        <span class="emoji">🤖</span>
+        <span class="title" data-i18n="title">Claude Code Usage</span>
+      </div>
+      <div class="status-pill" id="status-pill">
+        <span class="status-dot"></span>
+        <span id="status-text" data-i18n="online">Online</span>
+      </div>
+    </header>
+
+    <!-- 5-hour session: 메인 -->
+    <section class="primary">
+      <div class="primary-label" data-i18n="five_hour">5-hour session</div>
+      <div class="primary-pct">
+        <span class="big" id="big-pct">--</span>
+        <span class="big-suffix" data-i18n="used">used</span>
+      </div>
+      <div class="bar-track main"><div class="bar-fill" id="bar-5h"></div></div>
+      <div class="reset-line">
+        <span class="clock-emoji">⏰</span>
+        <span id="cd-5h" data-i18n="waiting">waiting…</span>
+      </div>
+    </section>
+
+    <hr class="sep">
+
+    <!-- 7-day weekly -->
+    <section class="row-quota">
+      <div class="row-head">
+        <span class="row-label" data-i18n="seven_day">Weekly (7-day)</span>
+        <span class="row-pct" id="pct-7d">--</span>
+      </div>
+      <div class="bar-track"><div class="bar-fill" id="bar-7d"></div></div>
+      <div class="reset-line">
+        <span class="clock-emoji">⏰</span>
+        <span id="cd-7d"></span>
+      </div>
+    </section>
+
+    <!-- Sonnet 7-day -->
+    <section class="row-quota">
+      <div class="row-head">
+        <span class="row-label" data-i18n="seven_day_sonnet">Sonnet 7-day</span>
+        <span class="row-pct" id="pct-7ds">--</span>
+      </div>
+      <div class="bar-track"><div class="bar-fill" id="bar-7ds"></div></div>
+      <div class="reset-line">
+        <span class="clock-emoji">⏰</span>
+        <span id="cd-7ds"></span>
+      </div>
+    </section>
+
+    <footer class="foot">
+      <span class="foot-left">
+        <span class="auto-emoji">🔄</span>
+        <span data-i18n="auto">Auto</span>
+        <span class="dim"> · <span id="last-sync">—</span></span>
+      </span>
+      <button class="refresh" id="refresh" data-i18n="refresh">Refresh</button>
+    </footer>
+
+    <div class="credit">made by peten486</div>
+  </main>
+
+  <script src="widget.js"></script>
+</body>
+</html>

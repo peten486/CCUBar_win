@@ -1,0 +1,49 @@
+# Rust
+target/
+
+# Python
+__pycache__/
+*.pyc
+*.pyo
+*.pyd
+.venv/
+venv/
+*.egg-info/
+
+# Node
+node_modules/
+
+# Tauri build output
+src-tauri/target/
+src-tauri/WixTools/
+src-tauri/gen/
+
+# Tauri runtime logs / dumps
+%TEMP%/ccubar_icon.png
+%TEMP%/ccubar_icon.log
+
+# Extension packed
+extension/*.crx
+extension/*.zip
+
+# Env
+.env
+*.env
+
+# OS
+.DS_Store
+Thumbs.db
+desktop.ini
+
+# IDE
+.vscode/settings.json
+.idea/
+*.suo
+*.user
+
+# Claude Code agent working dir (multi-agent worktree)
+.claude/
+
+# Legacy: removed components from earlier architecture
+# (kept commented as historical reference; safe to delete in future)
+# bridge/  nmhost/  scripts/register.ps1  scripts/unregister.ps1

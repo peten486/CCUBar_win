@@ -1,0 +1,30 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>CCUBar</title>
+<link rel="stylesheet" href="popup.css">
+</head>
+<body>
+  <header class="head">
+    <div class="brand">
+      <span class="dot" id="dot"></span>
+      <span class="brand-name">CCUBar</span>
+    </div>
+    <button class="icon-btn" id="refresh-btn" title="Sync now">
+      <svg viewBox="0 0 16 16" width="13" height="13" fill="currentColor" aria-hidden="true">
+        <path d="M8 3a5 5 0 0 1 4.546 2.916l.93-.464A6 6 0 1 0 14 8h-1a5 5 0 1 1-5-5z"/>
+        <path d="M14 2v3.5L10.5 4 14 2z"/>
+      </svg>
+    </button>
+  </header>
+
+  <p class="sync-line" id="sync-line">—</p>
+  <p class="status-text" id="status-text">Connecting…</p>
+
+  <button class="settings-btn" id="settings-btn">Settings</button>
+
+  <script src="popup.js"></script>
+</body>
+</html>

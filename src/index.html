@@ -1,0 +1,60 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>CCUBar</title>
+  <link rel="stylesheet" href="styles.css">
+</head>
+<body>
+  <header class="header">
+    <div class="header-left">
+      <span class="status-dot" id="status-dot"></span>
+      <span class="header-title">CCUBar</span>
+    </div>
+    <button class="header-icon" id="btn-refresh" data-i18n-title="refresh" title="새로고침">
+      <svg viewBox="0 0 16 16" width="13" height="13" fill="currentColor" aria-hidden="true">
+        <path d="M8 3a5 5 0 0 1 4.546 2.916l.93-.464A6 6 0 1 0 14 8h-1a5 5 0 1 1-5-5z"/>
+        <path d="M14 2v3.5L10.5 4 14 2z"/>
+      </svg>
+    </button>
+  </header>
+
+  <section class="cards" id="cards">
+    <article class="card">
+      <div class="card-row">
+        <span class="card-label" data-i18n="five_hour">5시간 세션</span>
+        <span class="card-pct" id="pct-5h">—</span>
+      </div>
+      <div class="bar-track"><div class="bar-fill" id="bar-5h"></div></div>
+      <div class="card-meta" id="cd-5h" data-i18n="waiting">대기 중...</div>
+    </article>
+
+    <article class="card">
+      <div class="card-row">
+        <span class="card-label" data-i18n="seven_day">7일 주간</span>
+        <span class="card-pct" id="pct-7d">—</span>
+      </div>
+      <div class="bar-track"><div class="bar-fill" id="bar-7d"></div></div>
+      <div class="card-meta" id="cd-7d"></div>
+    </article>
+
+    <article class="card">
+      <div class="card-row">
+        <span class="card-label" data-i18n="seven_day_sonnet">7일 Sonnet</span>
+        <span class="card-pct" id="pct-7ds">—</span>
+      </div>
+      <div class="bar-track"><div class="bar-fill" id="bar-7ds"></div></div>
+      <div class="card-meta" id="cd-7ds"></div>
+    </article>
+  </section>
+
+  <div class="error-banner" id="error-banner"></div>
+
+  <footer class="footer">
+    <button class="link-btn" id="btn-quit" data-i18n="quit">종료</button>
+  </footer>
+
+  <script src="app.js"></script>
+</body>
+</html>
