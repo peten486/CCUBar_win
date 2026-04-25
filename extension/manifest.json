@@ -1,18 +1,17 @@
 {
   "manifest_version": 3,
   "name": "CCUBar",
-  "version": "0.1.0",
-  "description": "Claude.ai 사용량 모니터 — 트레이 앱 브리지",
+  "version": "0.2.0",
+  "description": "Claude.ai usage monitor — pushes quota snapshots to the CCUBar tray app.",
   "permissions": [
     "cookies",
-    "nativeMessaging",
     "alarms",
-    "storage",
-    "webNavigation"
+    "storage"
   ],
   "host_permissions": [
     "https://claude.ai/*",
-    "https://*.claude.ai/*"
+    "https://*.claude.ai/*",
+    "http://127.0.0.1/*"
   ],
   "background": {
     "service_worker": "background.js",
@@ -25,6 +24,10 @@
       "48": "icons/icon48.png",
       "128": "icons/icon128.png"
     }
+  },
+  "options_ui": {
+    "page": "options.html",
+    "open_in_tab": false
   },
   "icons": {
     "16": "icons/icon16.png",

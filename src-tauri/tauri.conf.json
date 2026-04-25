@@ -4,8 +4,7 @@
   "version": "0.1.0",
   "identifier": "xyz.peten.ccubar-app",
   "build": {
-    "frontendDist": "../src",
-    "devUrl": "http://localhost:1420"
+    "frontendDist": "../src"
   },
   "app": {
     "withGlobalTauri": true,
@@ -26,6 +25,25 @@
         "skipTaskbar": true,
         "shadow": true,
         "transparent": true
+      },
+      {
+        "label": "widget",
+        "title": "Claude Code Usage",
+        "url": "widget.html",
+        "width": 360,
+        "height": 580,
+        "minWidth": 360,
+        "minHeight": 580,
+        "maxWidth": 360,
+        "maxHeight": 580,
+        "decorations": false,
+        "resizable": false,
+        "visible": true,
+        "alwaysOnTop": false,
+        "skipTaskbar": false,
+        "shadow": true,
+        "transparent": true,
+        "focus": false
       }
     ]
   },
@@ -36,6 +54,19 @@
       "icons/32x32.png",
       "icons/128x128.png",
       "icons/icon.ico"
-    ]
+    ],
+    "resources": {
+      "../extension/manifest.json":      "extension/manifest.json",
+      "../extension/background.js":      "extension/background.js",
+      "../extension/popup.html":         "extension/popup.html",
+      "../extension/popup.css":          "extension/popup.css",
+      "../extension/popup.js":           "extension/popup.js",
+      "../extension/options.html":       "extension/options.html",
+      "../extension/options.css":        "extension/options.css",
+      "../extension/options.js":         "extension/options.js",
+      "../extension/icons/icon16.png":   "extension/icons/icon16.png",
+      "../extension/icons/icon48.png":   "extension/icons/icon48.png",
+      "../extension/icons/icon128.png":  "extension/icons/icon128.png"
+    }
   }
 }

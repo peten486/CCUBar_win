@@ -1,0 +1,98 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>CCUBar Settings</title>
+  <link rel="stylesheet" href="settings.css">
+</head>
+<body>
+  <main class="container">
+    <header>
+      <h1 data-i18n="title">설정</h1>
+      <p class="subtitle" data-i18n="subtitle">트레이 앱과 브라우저 확장 사이의 연결 정보입니다.</p>
+    </header>
+
+    <section class="card">
+      <h2 data-i18n="general">일반</h2>
+      <div class="field-row">
+        <span class="field-label" data-i18n="language">언어</span>
+        <select id="language">
+          <option value="ko">한국어</option>
+          <option value="en">English</option>
+          <option value="ja">日本語</option>
+        </select>
+      </div>
+      <label class="toggle-row">
+        <span data-i18n="autostart">Windows 시작 시 자동 실행</span>
+        <input type="checkbox" id="autostart">
+      </label>
+    </section>
+
+    <section class="card">
+      <h2 data-i18n="connection">연결</h2>
+      <div class="row">
+        <span class="row-label" data-i18n="port">로컬 HTTP 포트</span>
+        <span class="row-value mono" id="port">—</span>
+      </div>
+      <div class="row">
+        <span class="row-label" data-i18n="key_received">세션 키 수신</span>
+        <span class="row-value" id="has-key">—</span>
+      </div>
+      <div class="row">
+        <span class="row-label" data-i18n="usage_data">사용량 데이터</span>
+        <span class="row-value" id="has-data">—</span>
+      </div>
+      <div class="row">
+        <span class="row-label" data-i18n="last_poll">마지막 폴링</span>
+        <span class="row-value" id="last-poll">—</span>
+      </div>
+      <div class="row" id="error-row" hidden>
+        <span class="row-label" data-i18n="last_error">최근 오류</span>
+        <span class="row-value error" id="last-error">—</span>
+      </div>
+    </section>
+
+    <section class="card">
+      <h2 data-i18n="extension">브라우저 확장</h2>
+      <p class="card-hint" data-i18n="extension_hint">
+        Chrome 또는 Edge에서 확장 프로그램을 로드해야 사용량 데이터를 받을 수 있습니다.
+      </p>
+      <ol class="setup-steps" data-i18n-list="setup_steps">
+        <li data-i18n="step_1">아래 "확장 프로그램 페이지 열기" 버튼을 누릅니다.</li>
+        <li data-i18n="step_2">우측 상단 "개발자 모드"를 켭니다.</li>
+        <li data-i18n="step_3">"압축 해제된 확장 프로그램 로드"를 누르고 아래 폴더를 선택합니다.</li>
+      </ol>
+      <div class="extension-path">
+        <code id="ext-path">—</code>
+        <button class="link-btn" id="reveal-ext" data-i18n="reveal">폴더 열기</button>
+      </div>
+      <div class="action-row">
+        <button class="btn-primary" id="open-chrome" data-i18n="open_chrome">Chrome 열기</button>
+        <button class="btn-primary alt" id="open-edge" data-i18n="open_edge">Edge 열기</button>
+      </div>
+    </section>
+
+    <section class="card">
+      <h2 data-i18n="notifications">알림</h2>
+      <label class="toggle-row">
+        <span data-i18n="notify_75">5시간 세션 75% 도달 시 알림</span>
+        <input type="checkbox" id="notify-75" checked>
+      </label>
+      <label class="toggle-row">
+        <span data-i18n="notify_90">5시간 세션 90% 도달 시 알림</span>
+        <input type="checkbox" id="notify-90" checked>
+      </label>
+    </section>
+
+    <section class="card meta-card">
+      <div class="row">
+        <span class="row-label" data-i18n="version">버전</span>
+        <span class="row-value mono" id="version">—</span>
+      </div>
+    </section>
+  </main>
+
+  <script src="settings.js"></script>
+</body>
+</html>

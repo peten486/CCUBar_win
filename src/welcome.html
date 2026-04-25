@@ -1,0 +1,103 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8">
+<title>Welcome — CCUBar</title>
+<link rel="stylesheet" href="welcome.css">
+</head>
+<body>
+  <main class="container" id="page-setup">
+    <header class="hero">
+      <div class="hero-icon"><span id="hero-pct">21</span></div>
+      <h1 data-i18n="title">CCUBar에 오신 걸 환영합니다</h1>
+      <p class="lead" data-i18n="lead">Claude.ai 사용량을 작업표시줄에서 한눈에 확인하세요.</p>
+    </header>
+
+    <section class="step">
+      <h2 data-i18n="step1_title">1. 언어를 선택하세요</h2>
+      <div class="lang-row">
+        <button class="lang-btn" data-lang="ko">한국어</button>
+        <button class="lang-btn" data-lang="en">English</button>
+        <button class="lang-btn" data-lang="ja">日本語</button>
+      </div>
+    </section>
+
+    <section class="step">
+      <h2 data-i18n="step2_title">2. 어떤 브라우저를 쓰시나요?</h2>
+      <p class="step-hint" data-i18n="step2_hint">선택한 브라우저에 확장 프로그램을 설치합니다.</p>
+      <div class="browser-row">
+        <button class="browser-btn" data-browser="chrome" id="btn-chrome">
+          <span class="browser-name">Google Chrome</span>
+          <span class="browser-status" id="status-chrome">감지 중…</span>
+        </button>
+        <button class="browser-btn" data-browser="edge" id="btn-edge">
+          <span class="browser-name">Microsoft Edge</span>
+          <span class="browser-status" id="status-edge">감지 중…</span>
+        </button>
+      </div>
+    </section>
+
+    <section class="step">
+      <h2 data-i18n="step3_title">3. 컴퓨터 켤 때 자동 실행할까요?</h2>
+      <label class="toggle-row">
+        <span data-i18n="autostart_label">Windows 시작 시 CCUBar 자동 실행</span>
+        <input type="checkbox" id="autostart" checked>
+      </label>
+    </section>
+
+    <footer>
+      <button class="btn-primary" id="btn-next" data-i18n="next" disabled>다음</button>
+    </footer>
+  </main>
+
+  <!-- 두번째 페이지: 확장 설치 안내 -->
+  <main class="container" id="page-install" hidden>
+    <header class="hero">
+      <h1 data-i18n="install_title">확장 프로그램 설치</h1>
+      <p class="lead" data-i18n="install_lead">아래 3단계를 따라 진행해주세요.</p>
+    </header>
+
+    <ol class="install-steps">
+      <li>
+        <div class="install-step-head">
+          <span class="install-num">1</span>
+          <span class="install-text" data-i18n="install_step1">
+            <strong>개발자 모드 켜기</strong> — 방금 열린 확장 프로그램 페이지의 우측 상단 토글을 켭니다.
+          </span>
+        </div>
+      </li>
+      <li>
+        <div class="install-step-head">
+          <span class="install-num">2</span>
+          <span class="install-text" data-i18n="install_step2">
+            <strong>"압축 해제된 확장 프로그램 로드"</strong> 버튼을 누릅니다.
+          </span>
+        </div>
+      </li>
+      <li>
+        <div class="install-step-head">
+          <span class="install-num">3</span>
+          <span class="install-text" data-i18n="install_step3">
+            아래 폴더를 선택합니다 — "폴더 열기"를 누르면 위치가 탐색기에 표시됩니다.
+          </span>
+        </div>
+        <div class="path-card">
+          <code id="ext-path">—</code>
+          <button class="link-btn" id="open-folder" data-i18n="open_folder">폴더 열기</button>
+        </div>
+      </li>
+    </ol>
+
+    <p class="hint-soft" data-i18n="install_hint">
+      문제가 있나요? "브라우저 다시 열기" 또는 "폴더 다시 열기"를 눌러보세요.
+    </p>
+    <div class="action-row">
+      <button class="btn-secondary" id="reopen-browser" data-i18n="reopen_browser">브라우저 다시 열기</button>
+      <button class="btn-secondary" id="back-btn" data-i18n="back">뒤로</button>
+      <button class="btn-primary" id="btn-finish" data-i18n="finish">완료</button>
+    </div>
+  </main>
+
+  <script src="welcome.js"></script>
+</body>
+</html>

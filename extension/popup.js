@@ -1,72 +1,77 @@
-// CCUBar popup script
-const DEFAULT_PORT = 7823;
+// CCUBar — popup script (minimal)
+const TRAY_PORT = 7823;
 
-async function init() {
-  // storage에서 현재 상태 읽기
-  const data = await chrome.storage.local.get({
-    lastStatus: null,
-    lastKey: null,
-    lastAttempt: null,
-    bridgePort: DEFAULT_PORT,
-  });
+const STATUS_LABEL = {
+  ok:               { text: "Connected",            cls: "ok" },
+  no_login:         { text: "Sign in at claude.ai", cls: "warn" },
+  tray_unreachable: { text: "Tray app not running", cls: "error" },
+};
 
-  // 포트 입력 필드
-  document.getElementById("port").value = data.bridgePort;
-
-  // 마지막 키 표시
-  document.getElementById("last-key").textContent = data.lastKey
-    ? data.lastKey + "..."
-    : "—";
-
-  // 마지막 시도 시각
-  if (data.lastAttempt) {
-    const ago = Math.round((Date.now() - data.lastAttempt) / 1000);
-    document.getElementById("meta").textContent = `마지막 시도: ${ago}초 전`;
-  }
-
-  // 브리지 health check
-  const statusEl = document.getElementById("status");
-  try {
-    const r = await fetch(`http://127.0.0.1:${data.bridgePort}/api/health`, {
-      signal: AbortSignal.timeout(2000),
-    });
-    const j = await r.json();
-    if (j.ok && j.has_key) {
-      statusEl.textContent = "연결됨 (키 있음)";
-      statusEl.className = "status ok";
-    } else if (j.ok) {
-      statusEl.textContent = "브리지 실행 중 (키 없음)";
-      statusEl.className = "status waiting";
-    } else {
-      statusEl.textContent = "브리지 오류";
-      statusEl.className = "status error";
-    }
-  } catch {
-    statusEl.textContent = "브리지 미실행";
-    statusEl.className = "status error";
-  }
-
-  // 포트 저장
-  document.getElementById("save-port").addEventListener("click", async () => {
-    const port = parseInt(document.getElementById("port").value, 10);
-    if (port >= 1024 && port <= 65535) {
-      await chrome.storage.local.set({ bridgePort: port });
-      document.getElementById("meta").textContent = `포트 ${port} 저장 완료`;
-    }
-  });
-
-  // 수동 Push
-  document.getElementById("push-btn").addEventListener("click", async () => {
-    document.getElementById("push-btn").textContent = "Push 중...";
-    document.getElementById("push-btn").disabled = true;
-    try {
-      await chrome.runtime.sendMessage({ type: "force_push" });
-      document.getElementById("meta").textContent = "Push 완료. 상태를 새로고침하세요.";
-    } finally {
-      document.getElementById("push-btn").textContent = "지금 키 Push";
-      document.getElementById("push-btn").disabled = false;
-    }
-  });
+function fmtAgo(ts) {
+  if (!ts) return "Never synced";
+  const s = Math.floor(Math.max(0, Date.now() - ts) / 1000);
+  if (s < 5)   return "Just synced";
+  if (s < 60)  return `Synced ${s}s ago`;
+  const m = Math.floor(s / 60);
+  if (m < 60)  return `Synced ${m}m ago`;
+  const h = Math.floor(m / 60);
+  if (h < 24)  return `Synced ${h}h ago`;
+  const d = Math.floor(h / 24);
+  return `Synced ${d}d ago`;
 }
 
-document.addEventListener("DOMContentLoaded", init);
+async function probeTray() {
+  try {
+    const r = await fetch(`http://127.0.0.1:${TRAY_PORT}/api/health`, {
+      signal: AbortSignal.timeout(1500),
+    });
+    return r.ok;
+  } catch {
+    return false;
+  }
+}
+
+async function load() {
+  const data = await chrome.storage.local.get({
+    status: null,
+    lastAttempt: null,
+  });
+
+  // Sync line — the headline
+  document.getElementById("sync-line").textContent = fmtAgo(data.lastAttempt);
+
+  // Status text + dot
+  const dot     = document.getElementById("dot");
+  const statusT = document.getElementById("status-text");
+
+  // If extension thinks it's ok but tray actually unreachable, override.
+  let effective = data.status;
+  if (effective === "ok") {
+    const reachable = await probeTray();
+    if (!reachable) effective = "tray_unreachable";
+  }
+
+  const info = STATUS_LABEL[effective] ?? { text: "Connecting…", cls: "" };
+  dot.className = `dot ${info.cls}`;
+  statusT.className = `status-text ${info.cls}`;
+  statusT.textContent = info.text;
+}
+
+document.getElementById("refresh-btn").addEventListener("click", async () => {
+  const btn = document.getElementById("refresh-btn");
+  btn.classList.add("spin");
+  btn.disabled = true;
+  try {
+    await chrome.runtime.sendMessage({ type: "force_tick" });
+    await load();
+  } finally {
+    btn.classList.remove("spin");
+    btn.disabled = false;
+  }
+});
+
+document.getElementById("settings-btn").addEventListener("click", () => {
+  chrome.runtime.openOptionsPage();
+});
+
+document.addEventListener("DOMContentLoaded", load);

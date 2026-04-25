@@ -1,77 +1,203 @@
-use tauri::{AppHandle, Manager};
+use std::time::{Duration, SystemTime, UNIX_EPOCH};
+use tauri::{AppHandle, Emitter, Manager};
 use tauri_plugin_notification::NotificationExt;
 
-use crate::bridge::reqwest_client;
 use crate::state::{AppState, UsageSnapshot};
 use crate::tray::update_tray;
 
-/// 30초 폴링 루프를 비동기 태스크로 시작.
+const POLL_INTERVAL_SECS: u64 = 60;
+const UA: &str =
+    "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 \
+     (KHTML, like Gecko) Chrome/124.0.0.0 Safari/537.36";
+
 pub fn start_polling(app: AppHandle) {
     tauri::async_runtime::spawn(async move {
-        let mut interval =
-            tokio::time::interval(tokio::time::Duration::from_secs(30));
+        let mut interval = tokio::time::interval(Duration::from_secs(POLL_INTERVAL_SECS));
+        // 첫 tick은 등록 직후 — sessionKey가 아직 없을 수 있음 (그럼 그냥 skip)
         loop {
             interval.tick().await;
-            poll_once(&app).await;
+            let _ = poll_once(&app).await;
         }
     });
 }
 
-/// bridge GET /api/usage를 한 번 호출하고 상태를 갱신.
 pub async fn poll_once(app: &AppHandle) {
-    let port = {
+    let key = {
         let state = app.state::<AppState>();
-        *state.bridge_port.lock()
+        let v = state.session_key.lock().clone();
+        v
+    };
+    let Some(key) = key else { return; };
+
+    let client = match build_client() {
+        Ok(c) => c,
+        Err(e) => {
+            set_error(app, format!("client build: {e}"));
+            return;
+        }
     };
 
-    let url = format!("http://127.0.0.1:{port}/api/usage");
-    let client = reqwest_client();
+    // 1. org_id 확보 (캐시된 값 우선)
+    let org_id = {
+        let state = app.state::<AppState>();
+        let v = state.org_id.lock().clone();
+        v
+    };
+    let org_id = match org_id {
+        Some(id) => id,
+        None => match fetch_org_id(&client, &key).await {
+            Ok(id) => {
+                let state = app.state::<AppState>();
+                *state.org_id.lock() = Some(id.clone());
+                id
+            }
+            Err(e) => {
+                set_error(app, format!("org: {e}"));
+                return;
+            }
+        },
+    };
 
-    let result = client.get(&url).send().await;
-    match result {
-        Err(e) => {
-            eprintln!("[usage] 브리지 연결 실패: {e}");
+    // 2. usage 호출
+    match fetch_usage(&client, &key, &org_id).await {
+        Ok(snapshot) => {
             let state = app.state::<AppState>();
+            check_thresholds(app, &snapshot);
+            *state.usage.lock() = Some(snapshot.clone());
+            *state.last_poll_at.lock() = Some(now_ms());
+            *state.last_error.lock() = None;
+            update_tray(app, Some(&snapshot));
+            if let Some(win) = app.get_webview_window("popover") {
+                let _ = win.emit("ccubar:snapshot", &snapshot);
+            }
+        }
+        Err(PollError::Auth) => {
+            // 키가 만료됨 — 비우고 트레이 대기 상태로
+            let state = app.state::<AppState>();
+            *state.session_key.lock() = None;
+            *state.org_id.lock() = None;
             *state.usage.lock() = None;
             update_tray(app, None);
+            set_error(app, "session expired".into());
         }
-        Ok(resp) => {
-            let status = resp.status().as_u16();
-            if status == 401 {
-                // 키 없음 — 트레이 대기 상태
-                let state = app.state::<AppState>();
-                *state.usage.lock() = None;
-                update_tray(app, None);
-                return;
-            }
-            if !resp.status().is_success() {
-                eprintln!("[usage] 브리지 응답 오류: HTTP {status}");
-                return;
-            }
-            match resp.json::<UsageSnapshot>().await {
-                Err(e) => eprintln!("[usage] JSON 파싱 실패: {e}"),
-                Ok(snapshot) => {
-                    let state = app.state::<AppState>();
-                    check_thresholds(app, &snapshot);
-                    *state.usage.lock() = Some(snapshot.clone());
-                    update_tray(app, Some(&snapshot));
-
-                    // 프론트엔드로 이벤트 emit
-                    if let Some(win) = app.get_webview_window("popover") {
-                        let _ = win.emit("ccubar:snapshot", &snapshot);
-                    }
-                }
-            }
+        Err(PollError::Other(e)) => {
+            set_error(app, format!("usage: {e}"));
         }
     }
 }
 
-/// 5h 세션 사용률 임계치 알림 (75%, 90%, 세션 롤오버 시 리셋).
-fn check_thresholds(app: &AppHandle, snap: &UsageSnapshot) {
+#[derive(Debug)]
+enum PollError {
+    Auth,
+    Other(String),
+}
+
+fn build_client() -> reqwest::Result<reqwest::Client> {
+    reqwest::Client::builder()
+        .user_agent(UA)
+        .timeout(Duration::from_secs(15))
+        .build()
+}
+
+async fn fetch_org_id(client: &reqwest::Client, key: &str) -> Result<String, String> {
+    let r = client
+        .get("https://claude.ai/api/organizations")
+        .header("Cookie", format!("sessionKey={key}"))
+        .header("Accept", "application/json")
+        .send()
+        .await
+        .map_err(|e| e.to_string())?;
+    if r.status() == reqwest::StatusCode::UNAUTHORIZED
+        || r.status() == reqwest::StatusCode::FORBIDDEN
+    {
+        return Err(format!("auth {}", r.status()));
+    }
+    if !r.status().is_success() {
+        return Err(format!("HTTP {}", r.status()));
+    }
+    let arr: Vec<serde_json::Value> = r.json().await.map_err(|e| e.to_string())?;
+    if arr.is_empty() {
+        return Err("no orgs".into());
+    }
+    let chosen = arr
+        .iter()
+        .find(|o| {
+            o.get("capabilities")
+                .and_then(|c| c.as_array())
+                .map(|a| a.iter().any(|v| v == "chat"))
+                .unwrap_or(false)
+        })
+        .unwrap_or(&arr[0]);
+    let id = chosen
+        .get("uuid")
+        .and_then(|v| v.as_str())
+        .ok_or("no uuid")?
+        .to_string();
+    Ok(id)
+}
+
+async fn fetch_usage(
+    client: &reqwest::Client,
+    key: &str,
+    org_id: &str,
+) -> Result<UsageSnapshot, PollError> {
+    let url = format!("https://claude.ai/api/organizations/{org_id}/usage");
+    let r = client
+        .get(&url)
+        .header("Cookie", format!("sessionKey={key}"))
+        .header("Accept", "application/json")
+        .send()
+        .await
+        .map_err(|e| PollError::Other(e.to_string()))?;
+    if r.status() == reqwest::StatusCode::UNAUTHORIZED
+        || r.status() == reqwest::StatusCode::FORBIDDEN
+    {
+        return Err(PollError::Auth);
+    }
+    if !r.status().is_success() {
+        return Err(PollError::Other(format!("HTTP {}", r.status())));
+    }
+    let body = r
+        .text()
+        .await
+        .map_err(|e| PollError::Other(e.to_string()))?;
+
+    let mut snap: UsageSnapshot = serde_json::from_str(&body)
+        .map_err(|e| PollError::Other(format!("decode: {e}")))?;
+
+    // claude.ai는 utilization을 0~100 스케일로 반환 — 0~1로 정규화
+    normalize_utilization(&mut snap.five_hour);
+    normalize_utilization(&mut snap.seven_day);
+    normalize_utilization(&mut snap.seven_day_sonnet);
+
+    Ok(snap)
+}
+
+fn normalize_utilization(q: &mut crate::state::QuotaData) {
+    if q.utilization > 1.5 {
+        q.utilization /= 100.0;
+    }
+    q.utilization = q.utilization.clamp(0.0, 1.0);
+}
+
+fn set_error(app: &AppHandle, msg: String) {
+    eprintln!("[poll] {msg}");
+    let state = app.state::<AppState>();
+    *state.last_error.lock() = Some(msg);
+    *state.last_poll_at.lock() = Some(now_ms());
+}
+
+fn now_ms() -> u64 {
+    SystemTime::now()
+        .duration_since(UNIX_EPOCH)
+        .map(|d| d.as_millis() as u64)
+        .unwrap_or(0)
+}
+
+pub fn check_thresholds(app: &AppHandle, snap: &UsageSnapshot) {
     let state = app.state::<AppState>();
     let mut th = state.threshold.lock();
 
-    // 세션 롤오버 감지 (resets_at 변경)
     if th.last_resets_at != snap.five_hour.resets_at {
         th.fired_75 = false;
         th.fired_90 = false;
@@ -79,13 +205,31 @@ fn check_thresholds(app: &AppHandle, snap: &UsageSnapshot) {
     }
 
     let u = snap.five_hour.utilization;
-
+    let lang = {
+        let store = app.state::<crate::settings::SettingsStore>();
+        let v = store.current.lock().language.clone();
+        v
+    };
     if u >= 0.90 && !th.fired_90 {
         th.fired_90 = true;
-        notify(app, "Claude 세션 90% 사용", "5시간 세션 쿼터가 90%에 도달했습니다.");
+        let (title, body) = notif_text(90, &lang);
+        notify(app, title, body);
     } else if u >= 0.75 && !th.fired_75 {
         th.fired_75 = true;
-        notify(app, "Claude 세션 75% 사용", "5시간 세션 쿼터가 75%에 도달했습니다.");
+        let (title, body) = notif_text(75, &lang);
+        notify(app, title, body);
+    }
+}
+
+fn notif_text(threshold: u32, lang: &str) -> (&'static str, &'static str) {
+    match (threshold, lang) {
+        (75, "en") => ("Claude session 75% used", "Your 5-hour session quota has reached 75%."),
+        (75, "ja") => ("Claude セッション 75% 使用", "5時間セッションのクォータが 75% に達しました。"),
+        (75, _)    => ("Claude 세션 75% 사용", "5시간 세션 쿼터가 75%에 도달했습니다."),
+        (90, "en") => ("Claude session 90% used", "Your 5-hour session quota has reached 90%."),
+        (90, "ja") => ("Claude セッション 90% 使用", "5時間セッションのクォータが 90% に達しました。"),
+        (90, _)    => ("Claude 세션 90% 사용", "5시간 세션 쿼터가 90%에 도달했습니다."),
+        _ => ("CCUBar", ""),
     }
 }
 
