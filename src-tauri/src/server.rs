@@ -55,12 +55,15 @@ async fn push_session_key(
         let state = ctx.app.state::<AppState>();
         let mut key = state.session_key.lock();
         let changed = key.as_deref() != Some(trimmed.as_str());
-        *key = Some(trimmed);
+        *key = Some(trimmed.clone());
         if changed {
             // 키가 바뀌면 org_id 재발견 필요
             *state.org_id.lock() = None;
         }
     }
+    // DPAPI 암호화 후 디스크 보존 → 다음 부팅 시 자동 복원
+    #[cfg(windows)]
+    crate::secure_store::save(&ctx.app, &trimmed);
 
     // 즉시 1회 폴링 트리거
     let app = ctx.app.clone();
@@ -82,6 +85,8 @@ async fn clear_key(AxumState(ctx): AxumState<Ctx>) -> Json<OkResp> {
     *state.session_key.lock() = None;
     *state.org_id.lock() = None;
     *state.usage.lock() = None;
+    #[cfg(windows)]
+    crate::secure_store::delete(&ctx.app);
     crate::tray::update_tray(&ctx.app, None);
     Json(OkResp { ok: true })
 }

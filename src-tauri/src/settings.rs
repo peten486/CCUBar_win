@@ -49,25 +49,108 @@ pub struct RuntimeInfo {
     pub version: String,
 }
 
-fn settings_path(app: &AppHandle) -> Option<PathBuf> {
+fn config_dir(app: &AppHandle) -> Option<PathBuf> {
     app.path().app_config_dir().ok().map(|d| {
         let _ = std::fs::create_dir_all(&d);
-        d.join("settings.json")
+        d
     })
+}
+
+fn settings_path(app: &AppHandle) -> Option<PathBuf> {
+    config_dir(app).map(|d| d.join("settings.json"))
+}
+
+fn settings_backup_path(app: &AppHandle) -> Option<PathBuf> {
+    config_dir(app).map(|d| d.join("settings.json.bak"))
+}
+
+/// app_config_dir/.welcome_done — onboarding 완료의 권위 있는 표식.
+/// settings.json이 손상되어도 이 파일이 살아 있으면 welcome 마법사 다시 안 뜸.
+pub fn welcome_marker_path(app: &AppHandle) -> Option<PathBuf> {
+    config_dir(app).map(|d| d.join(".welcome_done"))
+}
+
+pub fn is_welcome_done(app: &AppHandle) -> bool {
+    welcome_marker_path(app).map(|p| p.exists()).unwrap_or(false)
+}
+
+pub fn mark_welcome_done(app: &AppHandle) {
+    if let Some(p) = welcome_marker_path(app) {
+        if let Err(e) = std::fs::write(&p, b"") {
+            log_error(&format!("[settings] write welcome marker failed: {e}"));
+        }
+    }
+}
+
+pub fn unmark_welcome_done(app: &AppHandle) {
+    if let Some(p) = welcome_marker_path(app) {
+        let _ = std::fs::remove_file(&p);
+    }
 }
 
 pub fn load_from_disk(app: &AppHandle) -> Settings {
     let Some(p) = settings_path(app) else { return Settings::default(); };
-    match std::fs::read_to_string(&p) {
-        Ok(text) => serde_json::from_str(&text).unwrap_or_default(),
-        Err(_) => Settings::default(),
+
+    // 1) 정상 파일 시도
+    if let Ok(text) = std::fs::read_to_string(&p) {
+        match serde_json::from_str::<Settings>(&text) {
+            Ok(s) => return s,
+            Err(e) => log_error(&format!("[settings] parse main failed: {e}; trying backup")),
+        }
     }
+    // 2) 백업 시도
+    if let Some(bak) = settings_backup_path(app) {
+        if let Ok(text) = std::fs::read_to_string(&bak) {
+            match serde_json::from_str::<Settings>(&text) {
+                Ok(s) => {
+                    log_error("[settings] loaded from backup");
+                    return s;
+                }
+                Err(e) => log_error(&format!("[settings] parse backup failed: {e}; default")),
+            }
+        }
+    }
+    // 3) 디폴트
+    Settings::default()
 }
 
 fn save_to_disk(app: &AppHandle, s: &Settings) {
-    if let Some(p) = settings_path(app) {
-        if let Ok(json) = serde_json::to_string_pretty(s) {
-            let _ = std::fs::write(p, json);
+    let Some(path) = settings_path(app) else { return; };
+    let Ok(json) = serde_json::to_string_pretty(s) else {
+        log_error("[settings] serialize failed");
+        return;
+    };
+
+    // 1) tmp에 쓰고 rename → NTFS atomic
+    let tmp = path.with_extension("json.tmp");
+    if let Err(e) = std::fs::write(&tmp, &json) {
+        log_error(&format!("[settings] write tmp {} failed: {e}", tmp.display()));
+        return;
+    }
+    if let Err(e) = std::fs::rename(&tmp, &path) {
+        log_error(&format!("[settings] rename {} failed: {e}", path.display()));
+        let _ = std::fs::remove_file(&tmp);
+        return;
+    }
+
+    // 2) 백업 갱신 (성공한 마지막 상태 보존)
+    if let Some(bak) = settings_backup_path(app) {
+        if let Err(e) = std::fs::copy(&path, &bak) {
+            log_error(&format!("[settings] backup copy failed: {e}"));
+        }
+    }
+}
+
+fn log_error(msg: &str) {
+    if let Ok(temp) = std::env::var("TEMP") {
+        use std::io::Write;
+        let path = std::path::Path::new(&temp).join("ccubar_icon.log");
+        if let Ok(mut f) = std::fs::OpenOptions::new()
+            .create(true)
+            .append(true)
+            .open(&path)
+        {
+            let _ = writeln!(f, "{msg}");
         }
     }
 }
@@ -106,6 +189,16 @@ pub fn set_settings(
     // 모든 창에 설정 변경 통보 (언어 변경 즉시 반영용)
     let _ = app.emit("ccubar:settings", &settings);
     Ok(())
+}
+
+#[tauri::command]
+pub fn mark_welcome_done_cmd(app: AppHandle) {
+    mark_welcome_done(&app);
+}
+
+#[tauri::command]
+pub fn reset_welcome_cmd(app: AppHandle) {
+    unmark_welcome_done(&app);
 }
 
 #[tauri::command]
