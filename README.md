@@ -15,14 +15,17 @@ CCUBar is a Windows port of [@peten486](https://github.com/peten486)'s [macOS CC
 
 ## Features
 
-- **Live percentage on the taskbar app icon** — color-coded green / orange / red, updated every minute
+- **Live percentage on the taskbar app icon** — color-coded green / orange / red, updated on a configurable interval
 - **macOS-style popover** with all three quotas, progress bars, and reset countdowns
 - **System-tray icon** mirroring the taskbar (right-click for Refresh / Settings / Quit)
 - **Auto-start at Windows boot** (toggleable)
+- **Configurable polling interval** — 10 s to 60 min, applied with an explicit *Apply* button in Settings
+- **Configurable cookie push interval** in the browser extension — 1 to 24 hours
+- **Survives Windows reboot** — sessionKey stays available via Win32 DPAPI (encrypted to your Windows user account)
 - **Threshold notifications** at 75% and 90% of your 5-hour session
-- **Multi-language UI** — Korean, English, Japanese
+- **Multi-language UI** — Korean, English, Japanese (live switching across tray menu, popover, widget, settings)
 - **One-click NSIS installer** with the browser extension bundled inside
-- **Per-user install** (no admin required), session key never touches disk
+- **Per-user install** (no admin required); session key only on disk in DPAPI-encrypted form
 
 ---
 
@@ -178,11 +181,29 @@ cargo tauri build
 
 ## Configuration
 
-| Location | Purpose |
+### Tray app — Settings... → General
+| Field | Range | Default |
+|---|---|---|
+| Language | Korean / English / Japanese | follows OS locale |
+| Launch at Windows startup | on / off | on |
+| Poll interval | 10 s – 60 min (sec/min toggle) | 60 s |
+| Notify at 75% / 90% of 5-hour session | on / off | on |
+
+Click **Apply** at the bottom right to save changes — they take effect on the next polling tick.
+
+### Browser extension — Options
+| Field | Range | Default |
+|---|---|---|
+| Tray app port | 1024 – 65535 | 7823 |
+| Cookie push interval | 1 – 24 hours | 1 hour |
+| Language | Korean / English / Japanese | Korean |
+
+### Storage
+| Path | Contents |
 |---|---|
-| `%APPDATA%\xyz.peten.ccubar-app\settings.json` | Persisted settings — language, autostart, notification thresholds |
-| Tray icon → right-click → **Settings...** | UI for changing settings + viewing runtime status |
-| Extension popup → **Settings** | Bridge port (default 7823), extension language |
+| `%APPDATA%\xyz.peten.ccubar-app\settings.json` | All tray-app settings (atomically written, with `.bak` backup) |
+| `%APPDATA%\xyz.peten.ccubar-app\session.bin` | DPAPI-encrypted sessionKey (user-account-bound) |
+| `%APPDATA%\xyz.peten.ccubar-app\.welcome_done` | Onboarding-complete marker |
 
 ---
 

@@ -1,7 +1,7 @@
 {
   "manifest_version": 3,
   "name": "CCUBar",
-  "version": "0.2.0",
+  "version": "0.1.2",
   "description": "Claude.ai usage monitor — pushes quota snapshots to the CCUBar tray app.",
   "permissions": [
     "cookies",

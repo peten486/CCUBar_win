@@ -7,6 +7,12 @@ const I18N = {
     general:      "일반",
     language:     "언어",
     autostart:    "Windows 시작 시 자동 실행",
+    poll_interval:"폴링 주기",
+    unit_sec:     "초",
+    unit_min:     "분",
+    apply:        "적용",
+    dirty_msg:    "변경됨 — 적용 버튼을 눌러주세요",
+    saved_msg:    "저장됨",
     connection:   "연결",
     port:         "로컬 HTTP 포트",
     key_received: "세션 키 수신",
@@ -40,6 +46,12 @@ const I18N = {
     general:         "一般",
     language:        "言語",
     autostart:       "Windows 起動時に自動実行",
+    poll_interval:   "ポーリング間隔",
+    unit_sec:        "秒",
+    unit_min:        "分",
+    apply:           "適用",
+    dirty_msg:       "変更あり — 適用ボタンを押してください",
+    saved_msg:       "保存しました",
     connection:      "接続",
     port:            "ローカル HTTP ポート",
     key_received:    "セッションキー受信",
@@ -73,6 +85,12 @@ const I18N = {
     general:      "General",
     language:     "Language",
     autostart:    "Launch at Windows startup",
+    poll_interval:"Poll interval",
+    unit_sec:     "sec",
+    unit_min:     "min",
+    apply:        "Apply",
+    dirty_msg:    "Unsaved — click Apply",
+    saved_msg:    "Saved",
     connection:   "Connection",
     port:         "Local HTTP port",
     key_received: "Session key",
@@ -110,6 +128,9 @@ function applyI18n() {
   document.documentElement.lang = currentLang;
   document.querySelectorAll("[data-i18n]").forEach(el => {
     el.textContent = t(el.getAttribute("data-i18n"));
+  });
+  document.querySelectorAll("[data-i18n-opt]").forEach(el => {
+    el.textContent = t(el.getAttribute("data-i18n-opt"));
   });
   document.title = `CCUBar — ${t("title")}`;
 }
@@ -157,14 +178,32 @@ async function loadSettings() {
   document.getElementById("autostart").checked = !!s.autostart;
   document.getElementById("notify-75").checked = s.notify_at_75;
   document.getElementById("notify-90").checked = s.notify_at_90;
+
+  // 폴링 주기: 초 단위 저장값을 보고 분으로 표시할지 결정 (60의 배수면 분 단위 UI)
+  const secs = s.poll_interval_secs ?? 60;
+  if (secs >= 60 && secs % 60 === 0) {
+    document.getElementById("poll-value").value = secs / 60;
+    document.getElementById("poll-unit").value = "min";
+  } else {
+    document.getElementById("poll-value").value = secs;
+    document.getElementById("poll-unit").value = "sec";
+  }
   applyI18n();
+}
+
+function readPollIntervalSecs() {
+  const v = parseInt(document.getElementById("poll-value").value, 10);
+  if (!Number.isFinite(v) || v < 1) return 60;
+  const unit = document.getElementById("poll-unit").value;
+  const secs = unit === "min" ? v * 60 : v;
+  return Math.max(10, Math.min(3600, secs));
 }
 
 async function persist() {
   const settings = {
     language:           document.getElementById("language").value,
     autostart:          document.getElementById("autostart").checked,
-    poll_interval_secs: 60,
+    poll_interval_secs: readPollIntervalSecs(),
     notify_at_75:       document.getElementById("notify-75").checked,
     notify_at_90:       document.getElementById("notify-90").checked,
   };
@@ -174,8 +213,46 @@ async function persist() {
   await loadInfo();
 }
 
-["language", "autostart", "notify-75", "notify-90"].forEach(id => {
-  document.getElementById(id).addEventListener("change", persist);
+// 변경 감지 → 적용 버튼 활성화 (자동 저장 안 함)
+function markDirty() {
+  const status = document.getElementById("apply-status");
+  status.textContent = t("dirty_msg");
+  status.className = "apply-status dirty";
+  document.getElementById("apply-btn").disabled = false;
+}
+function markClean() {
+  const status = document.getElementById("apply-status");
+  status.textContent = t("saved_msg");
+  status.className = "apply-status saved";
+  document.getElementById("apply-btn").disabled = true;
+  setTimeout(() => {
+    if (status.classList.contains("saved")) {
+      status.style.opacity = "0";
+      status.style.transition = "opacity 0.5s";
+    }
+  }, 1500);
+}
+
+["language", "autostart", "notify-75", "notify-90", "poll-value", "poll-unit"].forEach(id => {
+  const el = document.getElementById(id);
+  el.addEventListener("change", () => {
+    el.dataset.changed = "1";
+    markDirty();
+  });
+  el.addEventListener("input", () => {
+    el.dataset.changed = "1";
+    markDirty();
+  });
+});
+
+document.getElementById("apply-btn").addEventListener("click", async () => {
+  const btn = document.getElementById("apply-btn");
+  btn.disabled = true;
+  const status = document.getElementById("apply-status");
+  status.style.transition = "";
+  status.style.opacity = "";
+  await persist();
+  markClean();
 });
 
 let extensionPath = "";

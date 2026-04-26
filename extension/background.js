@@ -11,10 +11,23 @@
 // The tray app keeps the key in memory and polls claude.ai itself,
 // so quota updates continue even when the browser is closed.
 
-const ALARM_NAME    = "ccubar_keepalive";
-const ALARM_PERIOD  = 60; // minutes — hourly keep-alive (browser-only)
-const DEFAULT_PORT  = 7823;
-const FETCH_TIMEOUT = 6_000;
+const ALARM_NAME             = "ccubar_keepalive";
+const DEFAULT_PUSH_HOURS     = 1;   // 사용자가 options에서 1~24 시간 사이로 변경 가능
+const DEFAULT_PORT           = 7823;
+const FETCH_TIMEOUT          = 6_000;
+
+async function getPushIntervalMinutes() {
+  const { pushIntervalHours = DEFAULT_PUSH_HOURS } =
+    await chrome.storage.local.get({ pushIntervalHours: DEFAULT_PUSH_HOURS });
+  const h = Math.min(24, Math.max(1, parseInt(pushIntervalHours, 10) || DEFAULT_PUSH_HOURS));
+  return h * 60;
+}
+
+async function rescheduleAlarm() {
+  const periodInMinutes = await getPushIntervalMinutes();
+  await chrome.alarms.clear(ALARM_NAME);
+  chrome.alarms.create(ALARM_NAME, { periodInMinutes });
+}
 
 async function getPort() {
   const { bridgePort } = await chrome.storage.local.get({ bridgePort: DEFAULT_PORT });
@@ -89,9 +102,16 @@ async function tick() {
 chrome.runtime.onInstalled.addListener(() => { tick(); });
 chrome.runtime.onStartup.addListener(() => { tick(); });
 
-// 30분마다 keep-alive push (브라우저 켜진 동안 키 갱신)
-chrome.alarms.create(ALARM_NAME, { periodInMinutes: ALARM_PERIOD });
+// 사용자 설정값으로 알람 등록 (브라우저 켜진 동안 keep-alive)
+rescheduleAlarm();
 chrome.alarms.onAlarm.addListener(a => { if (a.name === ALARM_NAME) tick(); });
+
+// options에서 푸시 주기 변경 시 즉시 알람 재등록
+chrome.storage.onChanged.addListener((changes, area) => {
+  if (area === "local" && changes.pushIntervalHours) {
+    rescheduleAlarm();
+  }
+});
 
 // 쿠키 변경 즉시 반영 (로그인/로그아웃)
 chrome.cookies.onChanged.addListener(({ cookie }) => {
