@@ -27,6 +27,16 @@
         <span data-i18n="autostart">Windows 시작 시 자동 실행</span>
         <input type="checkbox" id="autostart">
       </label>
+      <div class="field-row">
+        <span class="field-label" data-i18n="poll_interval">폴링 주기</span>
+        <span class="poll-edit">
+          <input type="number" id="poll-value" min="1" value="60">
+          <select id="poll-unit">
+            <option value="sec" data-i18n-opt="unit_sec">초</option>
+            <option value="min" data-i18n-opt="unit_min">분</option>
+          </select>
+        </span>
+      </div>
     </section>
 
     <section class="card">
@@ -91,6 +101,11 @@
         <span class="row-value mono" id="version">—</span>
       </div>
     </section>
+
+    <div class="apply-bar">
+      <span class="apply-status" id="apply-status"></span>
+      <button class="btn-primary" id="apply-btn" data-i18n="apply" disabled>적용</button>
+    </div>
   </main>
 
   <script src="settings.js"></script>

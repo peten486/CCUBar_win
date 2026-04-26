@@ -9,6 +9,8 @@ const I18N = {
     connection:   "연결",
     port:         "트레이 앱 포트",
     port_hint:    "기본값 7823. 다른 로컬 앱이 이 포트를 쓰는 경우에만 변경하세요.",
+    push_interval:"쿠키 푸시 주기 (시간)",
+    push_hint:    "확장이 sessionKey 쿠키를 트레이 앱에 보내는 주기. 기본값 1시간 (1~24).",
     save:         "저장",
     saved:        "저장됨",
     version:      "확장 버전",
@@ -28,6 +30,8 @@ const I18N = {
     connection:   "接続",
     port:         "トレイアプリのポート",
     port_hint:    "デフォルト 7823。他のローカルアプリがこのポートを使う場合のみ変更してください。",
+    push_interval:"クッキープッシュ間隔 (時間)",
+    push_hint:    "拡張機能が sessionKey をトレイアプリに送る頻度。デフォルト 1 時間 (1〜24)。",
     save:         "保存",
     saved:        "保存しました",
     version:      "拡張機能バージョン",
@@ -47,6 +51,8 @@ const I18N = {
     connection:   "Connection",
     port:         "Tray app port",
     port_hint:    "Default 7823. Change only if another local app already uses this port.",
+    push_interval:"Cookie push interval (hours)",
+    push_hint:    "How often the extension forwards the latest sessionKey to the tray app. Default 1 hour (1–24).",
     save:         "Save",
     saved:        "Saved",
     version:      "Extension version",
@@ -84,10 +90,11 @@ function fmtAgo(ts) {
 
 async function load() {
   const data = await chrome.storage.local.get({
-    bridgePort:  DEFAULT_PORT,
-    lastAttempt: null,
-    lastError:   null,
-    language:    "ko",
+    bridgePort:        DEFAULT_PORT,
+    pushIntervalHours: 1,
+    lastAttempt:       null,
+    lastError:         null,
+    language:          "ko",
   });
 
   currentLang = data.language;
@@ -95,6 +102,7 @@ async function load() {
   applyI18n();
 
   document.getElementById("port").value = data.bridgePort;
+  document.getElementById("push-hours").value = data.pushIntervalHours;
   document.getElementById("version").textContent = chrome.runtime.getManifest().version;
   document.getElementById("last-attempt").textContent = fmtAgo(data.lastAttempt);
 
@@ -114,10 +122,15 @@ document.getElementById("language").addEventListener("change", async (e) => {
 });
 
 document.getElementById("save").addEventListener("click", async () => {
-  const port = parseInt(document.getElementById("port").value, 10);
-  if (!(port >= 1024 && port <= 65535)) return;
+  const port  = parseInt(document.getElementById("port").value, 10);
+  const hours = parseInt(document.getElementById("push-hours").value, 10);
+  if (!(port  >= 1024 && port  <= 65535)) return;
+  const safeHours = Math.min(24, Math.max(1, Number.isFinite(hours) ? hours : 1));
 
-  await chrome.storage.local.set({ bridgePort: port });
+  await chrome.storage.local.set({
+    bridgePort: port,
+    pushIntervalHours: safeHours,
+  });
 
   const msg = document.getElementById("saved");
   msg.hidden = false;

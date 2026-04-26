@@ -5,17 +5,25 @@ use tauri_plugin_notification::NotificationExt;
 use crate::state::{AppState, UsageSnapshot};
 use crate::tray::update_tray;
 
-const POLL_INTERVAL_SECS: u64 = 60;
+const MIN_POLL_SECS: u64 = 10;
+const MAX_POLL_SECS: u64 = 3600;
+
 const UA: &str =
     "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 \
      (KHTML, like Gecko) Chrome/124.0.0.0 Safari/537.36";
 
+fn current_poll_interval(app: &AppHandle) -> u64 {
+    let store = app.state::<crate::settings::SettingsStore>();
+    let raw = store.current.lock().poll_interval_secs as u64;
+    raw.clamp(MIN_POLL_SECS, MAX_POLL_SECS)
+}
+
 pub fn start_polling(app: AppHandle) {
     tauri::async_runtime::spawn(async move {
-        let mut interval = tokio::time::interval(Duration::from_secs(POLL_INTERVAL_SECS));
-        // 첫 tick은 등록 직후 — sessionKey가 아직 없을 수 있음 (그럼 그냥 skip)
+        // 매 tick마다 settings에서 폴링 간격 동적 조회 — 사용자가 설정창에서 바꾸면 즉시 반영
         loop {
-            interval.tick().await;
+            let secs = current_poll_interval(&app);
+            tokio::time::sleep(Duration::from_secs(secs)).await;
             let _ = poll_once(&app).await;
         }
     });
