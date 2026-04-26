@@ -1,6 +1,8 @@
 mod commands;
 mod glyphs;
 mod popover;
+#[cfg(windows)]
+mod secure_store;
 mod server;
 mod settings;
 mod state;
@@ -49,6 +51,16 @@ pub fn run() {
             server::start_server(app.handle().clone());
             // claude.ai 폴링 루프
             usage::start_polling(app.handle().clone());
+
+            // 디스크에 보존된 sessionKey 복원 (재부팅 후 즉시 복구)
+            #[cfg(windows)]
+            if let Some(key) = secure_store::load(&app.handle().clone()) {
+                *app.state::<AppState>().session_key.lock() = Some(key);
+                let h = app.handle().clone();
+                tauri::async_runtime::spawn(async move {
+                    usage::poll_once(&h).await;
+                });
+            }
             // 트레이 (시스템 트레이/알림 영역)
             tray::build_tray(app)?;
 
@@ -70,8 +82,9 @@ pub fn run() {
                 });
             }
 
-            // 최초 실행 환영 창
-            if !initial.welcome_done {
+            // 최초 실행 환영 창 — 마커 파일이 권위 있는 기준
+            // (settings.json이 손상되어도 마커 파일이 있으면 다시 표시 안 함)
+            if !settings::is_welcome_done(&app.handle().clone()) {
                 let _ = settings::open_welcome_window(app.handle());
             }
 
@@ -113,6 +126,8 @@ pub fn run() {
             settings::set_settings,
             settings::get_runtime_info,
             settings::detect_browsers,
+            settings::mark_welcome_done_cmd,
+            settings::reset_welcome_cmd,
         ])
         .run(tauri::generate_context!())
         .expect("CCUBar 실행 실패");

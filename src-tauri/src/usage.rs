@@ -72,11 +72,13 @@ pub async fn poll_once(app: &AppHandle) {
             }
         }
         Err(PollError::Auth) => {
-            // 키가 만료됨 — 비우고 트레이 대기 상태로
+            // 키가 만료됨 — 메모리 + 디스크 둘 다 제거
             let state = app.state::<AppState>();
             *state.session_key.lock() = None;
             *state.org_id.lock() = None;
             *state.usage.lock() = None;
+            #[cfg(windows)]
+            crate::secure_store::delete(app);
             update_tray(app, None);
             set_error(app, "session expired".into());
         }

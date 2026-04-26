@@ -202,6 +202,8 @@ document.getElementById("reopen-browser").addEventListener("click", async () => 
 
 document.getElementById("btn-finish").addEventListener("click", async () => {
   await persistSettings({ welcome_done: true });
+  // 권위 있는 마커 파일 작성 — settings.json 손상 시에도 살아남음
+  try { await invoke("mark_welcome_done_cmd"); } catch {}
   await getCurrentWindow().close();
 });
 
